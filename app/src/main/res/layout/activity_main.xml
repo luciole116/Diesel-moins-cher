@@ -74,7 +74,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Le moins cher"
+                    android:text="Le moins cher (75 km)"
                     android:textColor="#C8E6C9"
                     android:textSize="13sp" />
 
@@ -103,7 +103,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="Touchez une carte pour y aller · rayon 25 km"
+            android:text="Touchez une carte pour y aller"
             android:textColor="#C8E6C9"
             android:textSize="12sp" />
     </LinearLayout>
@@ -122,7 +122,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Plus proches" />
+            android:text="Proches · 25 km" />
 
         <Button
             android:id="@+id/btnPrix"
@@ -130,7 +130,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:text="Moins chères" />
+            android:text="Prix · 75 km" />
 
         <Button
             android:id="@+id/btnRefresh"
