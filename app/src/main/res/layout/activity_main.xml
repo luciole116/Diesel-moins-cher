@@ -6,65 +6,140 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Carte "meilleur prix" -->
+    <!-- En-tête : le plus proche / le moins cher -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="#1B5E20"
         android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Diesel le moins cher · 150 km"
-            android:textColor="#C8E6C9"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/bestPrice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="—"
-            android:textColor="#FFFFFF"
-            android:textSize="44sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/bestStation"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Recherche de votre position…"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp" />
+        android:paddingStart="12dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:orientation="horizontal">
 
-            <Button
-                android:id="@+id/btnGo"
+            <LinearLayout
+                android:id="@+id/cardNearest"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:backgroundTint="#FFFFFF"
-                android:enabled="false"
-                android:text="Y aller"
-                android:textColor="#1B5E20" />
+                android:background="#2E7D32"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:padding="10dp">
 
-            <Button
-                android:id="@+id/btnRefresh"
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Le plus proche"
+                    android:textColor="#C8E6C9"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/nearestPrice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="—"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/nearestInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="2"
+                    android:text=""
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cardCheapest"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:backgroundTint="#2E7D32"
-                android:text="Actualiser"
-                android:textColor="#FFFFFF" />
+                android:background="#2E7D32"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Le moins cher"
+                    android:textColor="#C8E6C9"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/cheapestPrice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="—"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/cheapestInfo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:maxLines="2"
+                    android:text=""
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="Touchez une carte pour y aller · rayon 25 km"
+            android:textColor="#C8E6C9"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Choix du classement -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp">
+
+        <Button
+            android:id="@+id/btnDistance"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Plus proches" />
+
+        <Button
+            android:id="@+id/btnPrix"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:text="Moins chères" />
+
+        <Button
+            android:id="@+id/btnRefresh"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:backgroundTint="#E0E0E0"
+            android:text="↻"
+            android:textSize="18sp" />
     </LinearLayout>
 
     <TextView
@@ -72,7 +147,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="16dp"
-        android:paddingTop="10dp"
+        android:paddingTop="4dp"
         android:paddingEnd="16dp"
         android:paddingBottom="4dp"
         android:text=""
