@@ -25,6 +25,7 @@ import android.widget.TextView
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -35,6 +36,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 data class Station(
+    val enseigne: String,
     val adresse: String,
     val ville: String,
     val cp: String,
@@ -58,6 +60,11 @@ class MainActivity : Activity() {
         private const val API =
             "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/" +
                 "prix-des-carburants-en-france-flux-instantane-v2/records"
+        // Référentiel des enseignes (data.gouv.fr, © Chiffrex & contributeurs OpenStreetMap, licence ODbL)
+        private const val URL_ENSEIGNES =
+            "https://www.data.gouv.fr/fr/datasets/r/0207ded0-2d19-47af-b1a6-62915ec1b721"
+        private const val FICHIER_ENSEIGNES = "enseignes.csv"
+        private const val ENSEIGNES_MAX_AGE_MS = 7L * 24 * 3600 * 1000  // rafraîchi une fois par semaine
         private const val VERT = "#1B5E20"
         private const val ORANGE = "#E65100"
     }
@@ -83,6 +90,7 @@ class MainActivity : Activity() {
     private var minCheres = 0.0
     private var tri = Tri.DISTANCE
     private var locationListener: LocationListener? = null
+    @Volatile private var enseignes: Map<String, String> = emptyMap()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -220,6 +228,7 @@ class MainActivity : Activity() {
         chargement("Recherche des stations autour de vous…")
         Thread {
             try {
+                if (enseignes.isEmpty()) enseignes = chargerEnseignes()
                 val lat = pos.latitude
                 val lon = pos.longitude
                 // 1) toutes les stations à 25 km (pour le classement par distance)
@@ -279,8 +288,10 @@ class MainActivity : Activity() {
                 val sLon = geom.optDouble("lon")
                 val prix = o.optDouble("gazole_prix")
                 if (sLat.isNaN() || sLon.isNaN() || prix.isNaN() || prix <= 0) continue
+                val id = o.optString("id")
                 out.add(
                     Station(
+                        enseigne = enseignes[id].orEmpty(),
                         adresse = o.optString("adresse").ifBlank { "Adresse inconnue" }.capitaliser(),
                         ville = o.optString("ville").capitaliser(),
                         cp = o.optString("cp"),
@@ -299,6 +310,66 @@ class MainActivity : Activity() {
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+    // ---------- Enseignes (Carrefour, TotalEnergies, E.Leclerc…) ----------
+
+    /** Charge la table id station → enseigne. Téléchargée au plus une fois par semaine, sinon lue en cache. */
+    private fun chargerEnseignes(): Map<String, String> {
+        val cache = File(filesDir, FICHIER_ENSEIGNES)
+        val perime = !cache.exists() || System.currentTimeMillis() - cache.lastModified() > ENSEIGNES_MAX_AGE_MS
+        if (perime) {
+            try {
+                val conn = URL(URL_ENSEIGNES).openConnection() as HttpURLConnection
+                conn.connectTimeout = 15_000
+                conn.readTimeout = 30_000
+                conn.instanceFollowRedirects = true
+                try {
+                    if (conn.responseCode == 200) {
+                        val tmp = File(filesDir, "$FICHIER_ENSEIGNES.tmp")
+                        conn.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+                        if (tmp.length() > 10_000) tmp.renameTo(cache) else tmp.delete()
+                    }
+                } finally {
+                    conn.disconnect()
+                }
+            } catch (e: Exception) {
+                // pas grave : on garde l'ancien cache s'il existe
+            }
+        }
+        if (!cache.exists()) return emptyMap()
+        val map = HashMap<String, String>(12_000)
+        runCatching {
+            cache.bufferedReader().useLines { lignes ->
+                lignes.drop(1).forEach { ligne ->
+                    val cols = decouperCsv(ligne)
+                    if (cols.size >= 2 && cols[1].isNotBlank()) map[cols[0].trim()] = cols[1].trim()
+                }
+            }
+        }
+        return map
+    }
+
+    /** Découpe une ligne CSV (séparateur virgule, champs éventuellement entre guillemets). */
+    private fun decouperCsv(ligne: String): List<String> {
+        val out = ArrayList<String>(8)
+        val sb = StringBuilder()
+        var guillemets = false
+        var i = 0
+        while (i < ligne.length) {
+            val c = ligne[i]
+            when {
+                c == '"' && guillemets && i + 1 < ligne.length && ligne[i + 1] == '"' -> { sb.append('"'); i++ }
+                c == '"' -> guillemets = !guillemets
+                c == ',' && !guillemets -> { out.add(sb.toString()); sb.setLength(0) }
+                else -> sb.append(c)
+            }
+            i++
+        }
+        out.add(sb.toString())
+        return out
+    }
+
+    private fun Station.nom(): String = if (enseigne.isNotBlank()) enseigne else "Station"
 
     private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val r = 6371.0
@@ -339,9 +410,9 @@ class MainActivity : Activity() {
         minCheres = moinsCher?.prix ?: 0.0
 
         nearestPrice.text = proche?.let { prixTexte(it.prix) } ?: "—"
-        nearestInfo.text = proche?.let { "${it.ville} · ${kmTexte(it.distanceKm)}" } ?: "Aucune à $RAYON_PROCHE_KM km"
+        nearestInfo.text = proche?.let { "${it.nom()} · ${it.ville}\n${kmTexte(it.distanceKm)}" } ?: "Aucune à $RAYON_PROCHE_KM km"
         cheapestPrice.text = moinsCher?.let { prixTexte(it.prix) } ?: "—"
-        cheapestInfo.text = moinsCher?.let { "${it.ville} · ${kmTexte(it.distanceKm)}" } ?: "Aucune à $RAYON_PRIX_KM km"
+        cheapestInfo.text = moinsCher?.let { "${it.nom()} · ${it.ville}\n${kmTexte(it.distanceKm)}" } ?: "Aucune à $RAYON_PRIX_KM km"
 
         status.text = when {
             proche == null && moinsCher == null ->
@@ -372,7 +443,7 @@ class MainActivity : Activity() {
     }
 
     private fun ouvrirNavigation(s: Station) {
-        val label = Uri.encode("${s.adresse}, ${s.ville}")
+        val label = Uri.encode("${s.nom()} ${s.adresse}, ${s.ville}")
         val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${s.lat},${s.lon}?q=${s.lat},${s.lon}($label)"))
         try {
             startActivity(geo)
@@ -395,9 +466,9 @@ class MainActivity : Activity() {
                 .inflate(R.layout.item_station, parent, false)
             val s = affichees[position]
             v.findViewById<TextView>(R.id.rank).text = "${position + 1}"
-            v.findViewById<TextView>(R.id.title).text = "${s.ville} (${s.cp})"
+            v.findViewById<TextView>(R.id.title).text = s.nom()
             v.findViewById<TextView>(R.id.subtitle).text =
-                "${s.adresse}\n${kmTexte(s.distanceKm)} · maj ${majTexte(s.maj)}"
+                "${s.adresse}, ${s.ville}\n${kmTexte(s.distanceKm)} · maj ${majTexte(s.maj)}"
 
             // Prix + écart avec le moins cher de la zone
             val ecart = s.prix - (if (tri == Tri.DISTANCE) minProches else minCheres)
