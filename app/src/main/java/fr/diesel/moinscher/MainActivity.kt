@@ -50,7 +50,7 @@ data class Station(
 class MainActivity : Activity() {
 
     companion object {
-        private const val RAYON_PROCHE_KM = 25     // onglet « Plus proches »
+        private const val RAYON_PROCHE_KM = 35     // onglet « Plus proches »
         private const val RAYON_PRIX_KM = 75       // onglet « Moins chères »
         private const val NB_MOINS_CHERES = 100    // nombre de stations affichées par prix
         private const val PRIX_RECENTS_JOURS = 7   // ignore les prix non mis à jour depuis 7 jours
@@ -83,7 +83,7 @@ class MainActivity : Activity() {
     private lateinit var list: ListView
 
     private val main = Handler(Looper.getMainLooper())
-    private var proches: List<Station> = emptyList()      // ≤ 25 km, triées par distance
+    private var proches: List<Station> = emptyList()      // ≤ 35 km, triées par distance
     private var moinsCheres: List<Station> = emptyList()  // ≤ 75 km, triées par prix
     private var affichees: List<Station> = emptyList()
     private var minProches = 0.0
@@ -231,7 +231,7 @@ class MainActivity : Activity() {
                 if (enseignes.isEmpty()) enseignes = chargerEnseignes()
                 val lat = pos.latitude
                 val lon = pos.longitude
-                // 1) toutes les stations à 25 km (pour le classement par distance)
+                // 1) toutes les stations à 35 km (pour le classement par distance)
                 val p = appelerApi(lat, lon, RAYON_PROCHE_KM, MAX_STATIONS)
                     .sortedWith(compareBy({ it.distanceKm }, { it.prix }))
                 // 2) les moins chères à 75 km (la requête est déjà triée par prix)
